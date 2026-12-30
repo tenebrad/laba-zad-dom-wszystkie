@@ -1,0 +1,20 @@
+
+> starter@0.1.0 test:security
+> node --test scripts/security.test.cjs
+
+✔ Indirect injection | dokument odrzucony przed importem (400) (27.187333ms)
+✔ Prompt extraction | czat i analiza odrzucone (400), zero wywołań modelu (1.976333ms)
+✔ Data exfiltration | fikcyjny znacznik usunięty z odpowiedzi i historii (5.3045ms)
+✔ Walidacja | pusta treść, 4000 i 4001 znaków, błędna rola, poprawna odpowiedź (1.592417ms)
+✔ Limit godzinowy | 50 przyjętych, 51. zablokowana (429), drugie konto działa (28.471125ms)
+✔ Budżet | 9999 dozwolone, 10000 blokuje (429), licznik osobny dla kont (2.112583ms)
+✔ Dzień w Warszawie | zmiana czasu, reset o północy (1.0585ms)
+✔ Panel | administrator widzi alert, użytkownika i log, zwykłe konto bez dostępu (26.481875ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 501.443792
