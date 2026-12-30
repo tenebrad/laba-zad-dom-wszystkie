@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { travelBriefing } from "@/lib/briefings";
+import { travelBriefing, briefingHistory } from "@/lib/briefings";
 import type { Deal } from "@/lib/deals";
 import { getAuth } from "@/lib/supabase-server";
 import UserMenu from "../components/UserMenu";
@@ -27,6 +27,7 @@ async function Gate() {
   if (!auth) redirect("/login");
   const { email, name, avatarUrl } = auth.user;
 
+  const history = await briefingHistory().catch(() => null);
   let offers: Deal[] = [];
   let cached = false;
   try {
@@ -57,6 +58,20 @@ async function Gate() {
           </li>
         ))}
       </ul>
+      <section>
+        <h2>Historia raportów</h2>
+        <p className="muted">Ostatnie 20 raportów dla wszystkich zalogowanych osób. Pogoda z Open-Meteo, kursy średnie NBP.</p>
+        {!history && <p className="error">Nie udało się wczytać historii.</p>}
+        {history?.length === 0 && <p>Brak zapisanych raportów.</p>}
+        <ul className="briefings">
+          {history?.map(item => (
+            <li key={item.id}>
+              <p className="muted">{when(item.created_at)} · {item.trigger_type}{item.status === "partial" ? " · niepełne dane" : ""}</p>
+              <p style={{whiteSpace: "pre-wrap"}}>{item.content}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

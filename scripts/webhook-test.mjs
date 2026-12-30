@@ -2,17 +2,17 @@ import { call } from "./call.mjs";
 
 // Zdarzenie testowe: fikcyjna opinia klienta.
 const event = {
-  event_id: "evt-101",
+  event_id: "demo-plan-101",
   type: "nowa_opinia",
   data: {
     klient: "Irena Sowa",
     ocena: 2,
-    tresc: "Kurs był ciekawy, ale kubek pękł po tygodniu i nikt nie odpisał na moją reklamację.",
+    tresc: "W planie wyjazdu do Rzymu brakuje dojazdu z lotniska. Wylot jutro.",
   },
 };
 
 await call({
-  baseUrl: "http://localhost:3000",
+  baseUrl: "http://127.0.0.1:3001",
   path: "/api/webhook",
   secretName: "WEBHOOK_SECRET",
   method: "POST",

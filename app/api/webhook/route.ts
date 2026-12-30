@@ -19,8 +19,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    const briefing = await reactToEvent(parsed.data);
-    return Response.json({ ok: true, briefing });
+    const result = await reactToEvent(parsed.data);
+    return Response.json({ ok: true, ...result }, { status: result.briefing.status === "pending" ? 202 : 200 });
   } catch (error) {
     if (error instanceof BriefingError) return Response.json({ error: error.message }, { status: 500 });
     console.error("Reakcja na zdarzenie się nie udała:", error);

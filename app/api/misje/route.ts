@@ -14,6 +14,8 @@ import {
 } from "@/lib/missions";
 import { chatModel, isModelConfigured, webSearchTool } from "@/lib/model";
 import { getAuth, unauthorized } from "@/lib/supabase-server";
+import { pobierzKurs } from "@/lib/sources";
+import { checkAnswer } from "@/lib/guard";
 import { MAX_STEPS } from "@/lib/tools";
 import { UsageCounter, checkLimit, limitResponse, recordUsage } from "@/lib/usage";
 
@@ -66,6 +68,7 @@ export async function POST(req: Request) {
     let result: MissionResult;
     if (mission.id === "raport") result = await runReport(mission.instructions, values.temat, used);
     else if (mission.id === "porownanie") result = await runComparison(mission.instructions, values, used);
+    else if (mission.id === "budzet") result = await runBudget(mission.instructions, values, used);
     else result = await runNotes(mission.instructions, values.notatki, used);
     return Response.json(result);
   } catch (error) {
@@ -212,4 +215,32 @@ async function runNotes(instructions: string, notes: string, used: UsageCounter)
     })),
     pytania: checked.data.pytania,
   };
+}
+
+// Pieniądze liczymy w groszach. Model dostaje tylko gotowe wyliczenia.
+async function runBudget(instructions: string, values: Record<string, string>, used: UsageCounter): Promise<MissionResult> {
+  const money = (s: string) => /^\d+([.,]\d{1,2})?$/.test(s) ? Math.round(Number(s.replace(",", ".")) * 100) : NaN;
+  const total = money(values.budzet);
+  const fixed = money(values.stale);
+  const code = values.waluta.toUpperCase();
+  if (!(total > 0 && fixed >= 0) || ![values.osoby, values.dni].every(v => /^[1-9]\d*$/.test(v)) ||
+      !/^[A-Z]{3}$/.test(code) || code === "PLN") {
+    throw new MissionError("Podaj kwoty w PLN, dodatnią liczbę osób i dni oraz kod obcej waluty, np. EUR.");
+  }
+  const reserve = Math.ceil(total / 10);
+  const left = total - fixed - reserve;
+  if (left <= 0) throw new MissionError("Po odjęciu kosztów i 10% rezerwy brakuje środków na wydatki dzienne.");
+  const rate = await pobierzKurs(code);
+  if ("blad" in rate) throw new MissionError(rate.blad);
+  const daily = Math.floor(left / (Number(values.dni) * Number(values.osoby)));
+  const pln = (n: number) => (n / 100).toFixed(2) + " zł";
+  const summary = `Budżet: ${pln(total)}. Koszty stałe: ${pln(fixed)}. Rezerwa 10%: ${pln(reserve)}. Pozostaje ${pln(left)}.`;
+  const allowance = `${values.osoby} os. × ${values.dni} dni. Na osobę dziennie: ${pln(daily)} ≈ ${(Math.floor(daily / rate.kurs) / 100).toFixed(2)} ${code}. Kurs średni NBP z ${rate.dataKursu}: ${rate.kurs} PLN za 1 ${code}. Bez prowizji.`;
+  const result = await generateText({ model: chatModel(), instructions, prompt: summary + "\n" + allowance });
+  used.add(result);
+  if (!result.text.trim() || checkAnswer(result.text)) throw new Error("Brak bezpiecznej odpowiedzi.");
+  return { kind: "raport", sections: [
+    { title: "Podział budżetu", text: summary }, { title: "Limit dzienny", text: allowance },
+    { title: "Wskazówki", text: result.text.trim() },
+  ], sources: [{ title: "NBP — kurs średni " + code, url: `https://api.nbp.pl/api/exchangerates/rates/a/${code}/${rate.dataKursu}/?format=json` }] };
 }
