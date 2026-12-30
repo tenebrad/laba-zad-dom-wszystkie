@@ -1,6 +1,9 @@
 "use client";
 
+import { displayError } from "@/app/components/displayError";
+
 import { useRef, useState } from "react";
+import { TRAVEL_QUESTION } from "@/lib/example";
 import Link from "next/link";
 import TripPlanner, { type Destination } from "./TripPlanner";
 import Icon from "./Icon";
@@ -115,7 +118,7 @@ function errorText(error: Error): string {
 }
 
 function Picture({ result }: { result: ImageResult }) {
-  if (result.error) return <p className="error">{result.error}</p>;
+  if (result.error) return <p className="error" role="alert">{displayError(result.error)}</p>;
   if (!result.image) return null;
   return (
     <figure className="picture">
@@ -360,10 +363,10 @@ export default function Chat({
           <Link href="/history" prefetch={false}>Historia rozmów</Link>
           <Link href="/dashboard">Asystent podróży</Link>
           <Link href="/upload">Baza wiedzy</Link>
-          <Link href="/email-triage">Triage</Link>
+          <Link href="/email-triage">Sortowanie maili</Link>
           <Link href="/misje">Misje</Link>
-          <Link href="/briefings">Briefingi · promocje</Link>
-          {isAdmin && <Link href="/admin/security">Bezpieczeństwo</Link>}
+          <Link href="/briefings">Promocje i raporty</Link>
+          {isAdmin && <Link href="/admin/dashboard">Panel</Link>}
           <UserMenu user={user} />
         </nav>
       </header>
@@ -374,6 +377,12 @@ export default function Chat({
         {!messages.length && !images.length && (
           <>
             <div className="message assistant">{intro}</div>
+            <h2>Wypróbuj przykładowe pytanie</h2>
+            <button type="button" className="chip" disabled={busy}
+              onClick={() => sendMessage({ text: TRAVEL_QUESTION }, { body: { conversationId } })}>
+              {TRAVEL_QUESTION}
+            </button>
+            <h2>Lub zaplanuj własny wyjazd</h2>
             <TripPlanner cities={cities} prepare={(text) => {
               setInput(text);
               composerInput.current?.focus();
@@ -389,7 +398,7 @@ export default function Chat({
         ))}
         {status === "submitted" && <div className="message assistant muted">Piszę…</div>}
         {generating && <div className="message assistant muted">Generuję obraz…</div>}
-        {error && <p className="error">{errorText(error)}</p>}
+        {error && <p className="error" role="alert">{displayError(errorText(error))}</p>}
       </div>
 
       {photo && (
@@ -453,7 +462,7 @@ export default function Chat({
         ))}
       </div>
 
-      {analysisError && <p className="error">{analysisError}</p>}
+      {analysisError && <p className="error" role="alert">{displayError(analysisError)}</p>}
       {analysis && (
         <section className="analysis">
           <h2>Analiza wiadomości</h2>

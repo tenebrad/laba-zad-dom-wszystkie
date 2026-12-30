@@ -1,25 +1,26 @@
+import { AccessDenied, AdminFrame, Panel } from "@/app/admin/Panel";
 import { Suspense } from "react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { NO_ACCESS, isAdmin } from "@/lib/admin";
+import { canManage } from "@/lib/admin";
 import { listLimitEventsSince, listSecurityEvents, type SecurityEvent } from "@/lib/security-events";
 import { isDatabaseConfigured } from "@/lib/supabase";
 import { getAuth } from "@/lib/supabase-server";
 import { dailyTokenLimit, hourlyLimit, usageSince, warsawDay, type UserUsage } from "@/lib/usage";
-import UserMenu from "../../components/UserMenu";
 
 // Panel bezpieczeństwa: logi (50 ostatnich blokad), alerty (kto dziś przekroczył limit)
 // i top użytkowników według tokenów zużytych dziś. Tylko dla administratora (ADMIN_EMAILS).
 // Dane czyta serwer kluczem secret — dopiero po sprawdzeniu logowania i roli.
 
+export const metadata = { title: "Bezpieczeństwo" };
+
 export default function SecurityPage() {
   return (
-    <main className="app">
+    <AdminFrame>
       {/* Zalogowaną osobę znamy dopiero przy wejściu na stronę, dlatego ta część jest w Suspense. */}
-      <Suspense fallback={<p className="muted">Ładowanie…</p>}>
+      <Suspense fallback={<p role="status" className="muted">Ładowanie…</p>}>
         <Gate />
       </Suspense>
-    </main>
+    </AdminFrame>
   );
 }
 
@@ -33,35 +34,15 @@ async function Gate() {
   // 1. Logowanie. Bez niego — /login.
   const auth = await getAuth();
   if (!auth) redirect("/login");
-  const { email, name, avatarUrl } = auth.user;
+  if (!(await canManage(auth))) return <AccessDenied />;
 
-  const header = (
-    <header>
-      <h1>Bezpieczeństwo</h1>
-      <nav className="nav">
-        <Link href="/">← Wróć do czatu</Link>
-        <UserMenu user={{ email, name, avatarUrl }} />
-      </nav>
-    </header>
-  );
-
-  // 2. Rola. Kto nie jest administratorem, widzi tylko „Brak dostępu” — żadnych danych nie czytamy.
-  if (!isAdmin(auth.user)) {
-    return (
-      <div className="card">
-        {header}
-        <p className="error">{NO_ACCESS}. Ten panel widzi tylko administrator.</p>
-      </div>
-    );
-  }
-
-  // 3. Dopiero teraz dane.
+  // Dopiero teraz dane.
   const day = warsawDay();
   let events: SecurityEvent[] = [];
   let limitEvents: SecurityEvent[] = [];
   let usage: UserUsage[] = [];
   let problem = "";
-  if (!isDatabaseConfigured()) problem = "Baza nie jest podłączona: brakuje SUPABASE_URL albo SUPABASE_SECRET_KEY.";
+  if (!isDatabaseConfigured()) problem = "Panel nie ma połączenia z bazą. Sprawdź konfigurację serwera.";
   else {
     try {
       [events, limitEvents, usage] = await Promise.all([
@@ -72,9 +53,11 @@ async function Gate() {
     } catch (error) {
       console.error("Panel bezpieczeństwa — błąd bazy:", error instanceof Error ? error.message : error);
       problem =
-        "Nie udało się wczytać danych panelu. Sprawdź, czy w Supabase są tabele api_usage i security_events (baza.sql, „Lekcja 10”).";
+        "Nie udało się wczytać zdarzeń i limitów. Odśwież stronę za chwilę.";
     }
   }
+
+  if (problem) return <Panel active="security" user={auth.user}><p className="error">{problem}</p></Panel>;
 
   // Alerty: jedna pozycja na osobę i rodzaj limitu przekroczonego dziś.
   const alerts = new Map<string, { email: string; kind: string; count: number; last: string }>();
@@ -86,13 +69,11 @@ async function Gate() {
   }
 
   return (
-    <div className="card">
-      {header}
+    <Panel active="security" user={auth.user}>
       <p className="muted">
         Limity: {hourlyLimit()} wywołań na godzinę i {dailyTokenLimit()} tokenów dziennie na osobę. Dzień liczymy od
         północy czasu polskiego (dzisiejszy zaczął się {when(day.start.toISOString())}).
       </p>
-      {problem ? <p className="error">{problem}</p> : null}
 
       <section>
         <h2>Alerty — kto dziś przekroczył limit</h2>
@@ -163,7 +144,7 @@ async function Gate() {
       <section>
         <h2>Logi — 50 ostatnich zdarzeń</h2>
         {events.length === 0 ? (
-          <p className="muted">Nie ma jeszcze żadnych zablokowanych prób.</p>
+          <p className="muted">Nie ma jeszcze zdarzeń.</p>
         ) : (
           <div className="table-wrap">
             <table className="compare-table">
@@ -189,6 +170,6 @@ async function Gate() {
           </div>
         )}
       </section>
-    </div>
+    </Panel>
   );
 }

@@ -4,7 +4,7 @@ import ThemeSwitch from "./ThemeSwitch";
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { AUTH_MISSING, isAuthConfigured, supabaseBrowser } from "@/lib/supabase-browser";
+import { isAuthConfigured, supabaseBrowser } from "@/lib/supabase-browser";
 
 const MIN_PASSWORD = 8;
 
@@ -18,10 +18,10 @@ const ERRORS: Record<string, string> = {
   weak_password: `Hasło jest za krótkie albo za słabe. Wpisz co najmniej ${MIN_PASSWORD} znaków.`,
   email_address_invalid: "Ten adres e-mail wygląda na niepoprawny.",
   validation_failed: "Sprawdź adres e-mail i hasło — coś jest wpisane niepoprawnie.",
-  email_not_confirmed: "Ten adres e-mail nie został jeszcze potwierdzony. Kliknij link w wiadomości od Supabase.",
-  signup_disabled: "Zakładanie kont jest wyłączone w ustawieniach Supabase.",
-  email_provider_disabled: "Logowanie e-mailem jest wyłączone w ustawieniach Supabase.",
-  provider_disabled: "Logowanie przez Google nie jest jeszcze włączone w Supabase (Authentication → Sign In / Providers).",
+  email_not_confirmed: "Ten adres e-mail nie został jeszcze potwierdzony. Kliknij link w wiadomości potwierdzającej.",
+  signup_disabled: "Rejestracja jest chwilowo niedostępna.",
+  email_provider_disabled: "Logowanie e-mailem jest niedostępne. Spróbuj przez Google.",
+  provider_disabled: "Logowanie przez Google jest niedostępne. Użyj adresu e-mail.",
   over_request_rate_limit: "Za dużo prób. Odczekaj chwilę i spróbuj ponownie.",
   over_email_send_rate_limit: "Za dużo prób. Odczekaj chwilę i spróbuj ponownie.",
 };
@@ -34,7 +34,7 @@ function errorMessage(error: { code?: string }, fallback: string): string {
 // Hasło idzie prosto do Supabase Auth — aplikacja go nie zapisuje.
 export default function LoginForm({ botName }: { botName: string }) {
   const searchParams = useSearchParams();
-  const [mode, setMode] = useState<Mode>("login");
+  const [mode, setMode] = useState<Mode>(searchParams.get("tryb") === "rejestracja" ? "signup" : "login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -79,8 +79,7 @@ export default function LoginForm({ botName }: { botName: string }) {
       } else if (!data.session) {
         // Konto powstało, ale Supabase czeka na potwierdzenie adresu e-mail.
         setMessage(
-          "Konto czeka na potwierdzenie adresu e-mail. Kliknij link w wiadomości od Supabase albo wyłącz " +
-            "„Confirm email” w Supabase → Authentication → Sign In / Providers → Email i załóż konto ponownie.",
+          "Sprawdź pocztę i kliknij link, żeby potwierdzić adres e-mail. Jeśli nie widzisz wiadomości, zajrzyj do spamu.",
         );
       } else {
         // Sesja jest już w ciasteczkach. Wczytujemy czat od zera, żeby serwer ją zobaczył.
@@ -88,7 +87,7 @@ export default function LoginForm({ botName }: { botName: string }) {
         return;
       }
     } catch {
-      setError("Nie udało się połączyć z Supabase. Sprawdź adres projektu w .env.local i połączenie z internetem.");
+      setError("Nie udało się połączyć. Sprawdź internet i spróbuj ponownie.");
     }
     setBusy(false);
   }
@@ -107,7 +106,7 @@ export default function LoginForm({ botName }: { botName: string }) {
       if (!authError) return; // trwa przejście na stronę Google
       setError(errorMessage(authError, "Nie udało się rozpocząć logowania przez Google."));
     } catch {
-      setError("Nie udało się połączyć z Supabase. Sprawdź adres projektu w .env.local i połączenie z internetem.");
+      setError("Nie udało się połączyć. Sprawdź internet i spróbuj ponownie.");
     }
     setBusy(false);
   }
@@ -119,7 +118,8 @@ export default function LoginForm({ botName }: { botName: string }) {
         <ThemeSwitch />
       </header>
 
-      {!configured && <p className="notice">{AUTH_MISSING}</p>}
+      <p className="muted">{mode === "login" ? "Zaloguj się, żeby wrócić do planowania wyjazdu." : "Załóż konto, żeby zaplanować pierwszy wyjazd."}</p>
+      {!configured && <p className="notice">Logowanie jest chwilowo niedostępne. Spróbuj ponownie później.</p>}
 
       <div className="tabs" role="tablist">
         <button
@@ -143,25 +143,29 @@ export default function LoginForm({ botName }: { botName: string }) {
       </div>
 
       <form className="login-form" onSubmit={submit}>
-        <input
-          type="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          placeholder="Adres e-mail"
-          aria-label="Adres e-mail"
-          autoComplete="email"
-          autoFocus
-        />
-        <input
-          type="password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          placeholder={mode === "signup" ? `Hasło (min. ${MIN_PASSWORD} znaków)` : "Hasło"}
-          aria-label="Hasło"
-          autoComplete={mode === "signup" ? "new-password" : "current-password"}
-        />
+        <label>Adres e-mail
+          <input
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="np. ola@example.com"
+            aria-label="Adres e-mail"
+            autoComplete="email"
+            autoFocus
+          />
+        </label>
+        <label>Hasło
+          <input
+            type="password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder={mode === "signup" ? `Hasło (min. ${MIN_PASSWORD} znaków)` : "Hasło"}
+            aria-label="Hasło"
+            autoComplete={mode === "signup" ? "new-password" : "current-password"}
+          />
+        </label>
         <button type="submit" disabled={busy || !configured}>
-          {mode === "login" ? "Zaloguj się" : "Załóż konto"}
+          {busy ? "Łączę…" : mode === "login" ? "Zaloguj się" : "Załóż konto"}
         </button>
       </form>
 
@@ -172,7 +176,7 @@ export default function LoginForm({ botName }: { botName: string }) {
       </button>
 
       {message && <p className="success">{message}</p>}
-      {error && <p className="error">{error}</p>}
+      {error && <p role="alert" className="error">{error}</p>}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { AppFrame } from "@/app/components/Scene";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -10,14 +11,16 @@ import UserMenu from "../components/UserMenu";
 // oraz pisze szkic odpowiedzi (endpoint app/api/triage/route.ts).
 // Niczego nie wysyła i niczego nie zapisuje w bazie.
 
+export const metadata = { title: "Sortowanie maili" };
+
 export default function EmailTriagePage() {
   return (
-    <main className="app">
+    <AppFrame>
       {/* Zalogowaną osobę znamy dopiero przy wejściu na stronę, dlatego ta część jest w Suspense. */}
-      <Suspense fallback={<p className="muted">Ładowanie…</p>}>
+      <Suspense fallback={<p role="status" className="muted">Ładowanie…</p>}>
         <Gate />
       </Suspense>
-    </main>
+    </AppFrame>
   );
 }
 
@@ -30,7 +33,7 @@ async function Gate() {
   return (
     <div className="card">
       <header>
-        <h1>Triage maili</h1>
+        <h1>Sortowanie maili</h1>
         <nav className="nav">
           <Link href="/">← Wróć do czatu</Link>
           <UserMenu user={{ email, name, avatarUrl }} />

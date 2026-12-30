@@ -1,4 +1,5 @@
 import "server-only";
+import { isBanned } from "@/lib/admin";
 import { logSecurityEvent } from "@/lib/security-events";
 import { isDatabaseConfigured, supabaseAdmin } from "@/lib/supabase";
 import type { Auth } from "@/lib/supabase-server";
@@ -57,7 +58,7 @@ function warsawOffsetMs(at: Date): number {
 }
 
 // Północ czasu polskiego dla dnia przesuniętego o „addDays” względem dnia, w którym wypada „now”.
-function warsawMidnight(now: Date, addDays: number): Date {
+export function warsawMidnight(now: Date, addDays: number): Date {
   const local = new Date(now.getTime() + warsawOffsetMs(now)); // polski zegar zapisany „jak UTC”
   const midnight = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + addDays);
   // Przesunięcie liczymy dla samej północy — w dniu zmiany czasu różni się od bieżącego.
@@ -74,7 +75,7 @@ export function warsawDay(now = new Date()): { start: Date; end: Date } {
 
 export type LimitCheck =
   | { ok: true; usageId: number | null } // usageId — wiersz rejestru, do którego dopiszemy tokeny
-  | { ok: false; status: 429 | 503; message: string; retryAfterSeconds?: number };
+  | { ok: false; status: 403 | 429 | 503; message: string; retryAfterSeconds?: number };
 
 // 1 minutę, 2 minuty, 5 minut.
 function minutesText(count: number): string {
@@ -108,6 +109,12 @@ export async function checkLimit(auth: Auth, endpoint: string): Promise<LimitChe
   const day = warsawDay(new Date(now));
 
   try {
+    // Podpisany token może jeszcze być ważny po blokadzie w Supabase Auth.
+    const { data, error } = await supabaseAdmin().auth.admin.getUserById(auth.user.id);
+    if (error || data.user?.id !== auth.user.id) return unavailable;
+    if (isBanned(data.user)) {
+      return { ok: false, status: 403, message: "Konto jest zablokowane." };
+    }
     // Dzień może mieć 25 godzin. Czytamy kolejne strony, by nie zgubić
     // najstarszych tokenów przy domyślnym limicie 1000 wierszy w Supabase.
     const since = Math.min(hourAgo, day.start.getTime());
@@ -224,14 +231,7 @@ export type UserUsage = { userId: string; email: string; calls: number; inputTok
 
 // Zużycie wszystkich osób od podanej chwili, od największego. Wywołuj dopiero po sprawdzeniu, że to administrator.
 export async function usageSince(since: Date): Promise<UserUsage[]> {
-  const { data, error } = await supabaseAdmin()
-    .from("api_usage")
-    .select("user_id, user_email, input_tokens, output_tokens")
-    .gte("created_at", since.toISOString())
-    .order("created_at", { ascending: false })
-    .limit(1000);
-  if (error) throw new Error(error.message);
-
+  const data = await panelUsage(since, warsawDay().end);
   const users = new Map<string, UserUsage>();
   for (const row of data ?? []) {
     const userId = String(row.user_id);
@@ -244,4 +244,18 @@ export async function usageSince(since: Date): Promise<UserUsage[]> {
     users.set(userId, user);
   }
   return [...users.values()].sort((a, b) => b.tokens - a.tokens || b.calls - a.calls);
+}
+
+// Wszystkie strony, z deterministycznym sortowaniem. Adresy służą wyłącznie zestawieniu bezpieczeństwa.
+export async function panelUsage(start: Date, end: Date) {
+  const rows: { user_id: string; user_email: string | null; created_at: string; model: string | null; input_tokens: number; output_tokens: number }[] = [];
+  for (;;) {
+    const { data, error } = await supabaseAdmin().from("api_usage")
+      .select("user_id, user_email, created_at, model, input_tokens, output_tokens")
+      .gte("created_at", start.toISOString()).lt("created_at", end.toISOString())
+      .order("id", { ascending: false }).range(rows.length, rows.length + 499);
+    if (error) throw error;
+    if (!data.length) return rows;
+    rows.push(...data);
+  }
 }

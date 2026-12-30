@@ -1,5 +1,7 @@
 "use client";
 
+import { displayError } from "@/app/components/displayError";
+
 import { useState } from "react";
 import type { TriageCard } from "@/lib/triage";
 
@@ -70,7 +72,7 @@ export default function TriageForm({ maxMails, maxText }: { maxMails: number; ma
           {busy ? "Agent sortuje…" : "Posortuj"}
         </button>
         {busy && <p className="muted">To może potrwać do pół minuty. Nie zamykaj strony.</p>}
-        {error && <p className="error">{error}</p>}
+        {error && <p className="error" role="alert">{displayError(error)}</p>}
       </form>
 
       {cards.length > 0 && (
@@ -97,7 +99,7 @@ export default function TriageForm({ maxMails, maxText }: { maxMails: number; ma
               ) : (
                 <>
                   <span className="small">Mail {index + 1}</span>
-                  <p className="error">{card.error}</p>
+                  <p className="error" role="alert">{displayError(card.error)}</p>
                 </>
               )}
             </article>

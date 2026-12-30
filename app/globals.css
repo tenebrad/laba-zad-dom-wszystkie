@@ -3,6 +3,20 @@
    ustawia data-theme na <html>. */
 :root {
   color-scheme: light dark;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --type-small: .9rem;
+  --type-body: 1.0625rem;
+  --type-subtitle: 1.3rem;
+  --type-title: clamp(1.7rem, 3.4vw, 2.25rem);
+  --control-height: 46px;
+  --control-radius: 24px;
+  --accent: #ff6239;
+  --token-output: light-dark(#c14922, #ffae75);
 
   --panel: light-dark(#ffffff, #12222e);
   --bubble: light-dark(#e9f3f4, #203543);
@@ -44,7 +58,7 @@ body {
   margin: 0;
   color: var(--text);
   font-family: var(--font-text), system-ui, sans-serif;
-  font-size: 1.0625rem;
+  font-size: var(--type-body);
   line-height: 1.5;
 }
 
@@ -200,7 +214,6 @@ button {
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.15s;
 }
 
 button:hover:not(:disabled) {
@@ -1209,3 +1222,138 @@ button.city .small {
 .history-confirm { font-size: .95rem; }
 .history button { padding: 8px 14px; }
 .history li:has(.history-confirm) { box-shadow: inset 0 0 0 1px var(--error); }
+
+/* Travello — wspólny panel administratora */
+.admin-frame {
+  --admin-coral: var(--accent);
+  background: linear-gradient(130deg, var(--tag), var(--bubble) 36%, var(--soft-hover));
+  color: var(--text);
+}
+.admin-panel { max-width: 1260px; min-width: 0; padding: clamp(18px, 3vw, 42px); }
+.admin-brand { color: var(--text); font: 800 2rem var(--font-title), sans-serif; letter-spacing: -.05em; text-decoration: none; }
+.admin-brand::before {
+  content: "➤"; display: inline-grid; place-items: center; vertical-align: middle;
+  width: 40px; height: 40px; margin-right: 10px; font-size: 24px;
+  color: white; background: var(--admin-coral); border-radius: 50%; transform: rotate(-35deg);
+}
+.admin-tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--line); padding-bottom: 18px; }
+.admin-tabs a { text-decoration: none; font-weight: 650; color: var(--link); padding: 10px 16px; border-radius: 30px; }
+.admin-tabs a:hover { background: var(--soft); }
+.admin-tabs [aria-current=page], .admin-tabs [aria-current=page]:hover { color: var(--on-sea); background: var(--sea); }
+.admin-panel h1 { font-size: clamp(1.8rem, 4vw, 3rem); margin: 28px 0 10px; letter-spacing: -.04em; }
+.admin-metrics, .admin-charts { display: grid; gap: 16px; margin: 24px 0; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.admin-metrics > div { background: var(--bubble); display: grid; align-content: space-between; padding: 20px; border-radius: 20px; }
+.admin-metrics > div:last-child { background: var(--tag); color: var(--on-tag); }
+.admin-metrics span { font-weight: 650; }
+.admin-metrics strong { margin: 10px 0; font: 800 clamp(1.45rem, 2.45vw, 2.3rem) var(--font-title), sans-serif; letter-spacing: -.04em; overflow-wrap: anywhere; }
+.admin-metrics small { font-size: .86rem; }
+.admin-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.admin-charts section { border: 1px solid var(--line); border-radius: 20px; padding: 20px; min-width: 0; }
+.admin-days { margin-top: 20px; }
+.admin-days summary { cursor: pointer; color: var(--link); font-weight: 650; margin-bottom: 12px; }
+.admin-filters { display: flex; align-items: end; gap: 16px; flex-wrap: wrap; margin: 24px 0; }
+.admin-filters label { display: grid; gap: 6px; font-size: 1rem; font-weight: 650; min-width: 0; }
+.admin-filters input, .admin-filters select { font: inherit; font-weight: 450; padding: 11px 16px; min-width: 0; width: 100%; background: var(--field); color: var(--text); border: 1px solid var(--line); border-radius: 24px; }
+.admin-filters span { align-self: center; margin-left: auto; }
+.admin-panel .table-wrap { max-width: 100%; overflow-x: auto; }
+.admin-users { min-width: 1000px; font-variant-numeric: tabular-nums; }
+.admin-users td { vertical-align: middle; }
+.admin-active, .admin-banned { display: inline-block; font-weight: 650; padding: 4px 10px; border-radius: 20px; }
+.admin-active { background: var(--soft); color: var(--link); }
+.admin-banned { background: var(--error-bg); color: var(--error); }
+.admin-users button { padding: 8px 14px; border: 1px solid var(--line); background: var(--field); }
+@media (max-width: 980px) {
+  .admin-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .admin-frame { padding: 10px 6px; }
+  .admin-panel { padding: 15px; }
+  .admin-tabs a { font-size: .92rem; padding: 10px 8px; }
+  .admin-charts { grid-template-columns: minmax(0, 1fr); }
+  .admin-charts section { padding: 12px 5px; }
+  .admin-charts h2 { padding-left: 10px; }
+  .admin-metrics { gap: 8px; font-size: .95rem; }
+  .admin-metrics > div { padding: 12px; }
+  .admin-filters label { width: 100%; }
+}
+
+/* Wspólne zasady dla ekranów Travello */
+body { background-color: var(--field); }
+.app > .muted, .admin-frame > p {
+  background: var(--panel);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--control-radius);
+  box-shadow: 0 6px 24px #102f3926;
+}
+.card { overflow-wrap: anywhere; }
+.card > header { gap: var(--space-3) var(--space-4); margin-bottom: var(--space-5); }
+.card h1 { font-size: var(--type-title); letter-spacing: -.035em; text-wrap: balance; }
+.card h2 { font-size: var(--type-subtitle); line-height: 1.2; margin-bottom: var(--space-3); }
+.card :is(.small,small) { font-size: var(--type-small); }
+.card .nav { gap: var(--space-2); }
+.card :is(.nav a,.account button,.new-chat,button[type=submit],.login-form button,button.ghost,.primary),
+.card :is(input:not([type=file],[type=checkbox],[type=radio]),select,textarea) {
+  min-height: var(--control-height);
+  border-radius: var(--control-radius);
+  padding: var(--space-2) var(--space-4);
+  font-size: 1rem;
+}
+.card :is(input,textarea,select) { max-width: 100%; min-width: 0; }
+.card :is(input:not([type=file],[type=checkbox],[type=radio]),select,textarea) {
+  border: 1.5px solid var(--line); background: var(--field); color: var(--text);
+}
+.card textarea { padding: var(--space-4); border-radius: var(--space-4); }
+.card .nav a,.card .new-chat { display: inline-flex; align-items: center; justify-content: center; }
+.card .nav,.account,.upload-form,.login-form,.trip-form { min-width: 0; }
+.card .account { max-width: 100%; }
+.card .user-name { min-width: 0; }
+.card .trip-form input,.card .trip-form button { height: var(--control-height); }
+.card .upload-form { gap: var(--space-4); }
+.card .upload-form label { gap: var(--space-2); }
+.card :is(.error,.success,.notice) { padding: var(--space-3) var(--space-4); border-radius: var(--space-4); }
+.card.login { gap: var(--space-4); margin-top: clamp(0px,7vh,80px); }
+.card.login header { margin: 0; justify-content: space-between; }
+.login-form label { display: grid; gap: var(--space-1); font-weight: 650; }
+.login-form input { font-weight: 400; }
+.login .muted:not(.divider) { font-size: 1rem; }
+.mission-option { text-align: left; min-width: 0; }
+.mission-option[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--sea); }
+.period-row,.period-switch,.token-split { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.period-row { justify-content: space-between; margin-block: var(--space-4); }
+.period-switch { padding: var(--space-1); border-radius: 30px; background: var(--soft); }
+.period-switch a { padding: 10px var(--space-4); border-radius: var(--control-radius); color: var(--text); font-weight: 700; text-decoration: none; }
+.period-switch [aria-current=page] { background: var(--sea); color: var(--on-sea); }
+.period-switch a:hover { text-decoration: underline; }
+.token-split,.unpriced { margin-bottom: var(--space-3); }
+.token-split small::before { content:""; display:inline-block; width:.65em; height:.65em; border-radius:50%; background:var(--link); margin-right:var(--space-1); }
+.token-split small + small::before { background:var(--token-output); }
+.admin-charts .recharts-tooltip-item { color:var(--text) !important; }
+@media(max-width:640px) {
+  .card > header { margin-bottom: var(--space-4); }
+  .card .nav a,.card .account button,.card .new-chat { padding-inline: var(--space-3); font-size:.94rem; }
+  .card .nav { width:100%; }
+  .card .account { flex: 1 1 100%; justify-content: space-between; }
+  .card .user-name { max-width:100%; }
+  .card .mission-option { width:100%; }
+  .card .composer-row button { padding-inline: var(--space-3); }
+  .admin-panel .admin-metrics { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .admin-days .compare-table { min-width: 760px; }
+  .card .table-wrap { max-width:100%; overflow-x:auto; }
+}
+
+.theme-switch button[aria-pressed=true]:hover:not(:disabled) {
+  color: var(--on-sea);
+  background: var(--sea-hover);
+}
+.card .mission-list { margin-top: var(--space-4); gap: var(--space-3); }
+.card .mission-option[aria-pressed=true] .small { color: var(--on-sea); }
+.card .messages h2 { margin: var(--space-2) 0 0; font-size: 1.1rem; }
+.card .admin-metrics > div { gap: var(--space-2); grid-template-columns: minmax(0,1fr); }
+.card .admin-metrics strong { margin: var(--space-1) 0; }
+.card .admin-metrics .token-split { margin-bottom: 0; }
+.card .admin-metrics small { font-size: .85rem; }
+.admin-panel .notice { margin: var(--space-3) 0; }
+@media(max-width: 380px) {
+  .admin-metrics > div { padding: var(--space-3); }
+  .admin-metrics strong { font-size: 1.3rem; }
+}

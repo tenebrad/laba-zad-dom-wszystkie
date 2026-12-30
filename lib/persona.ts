@@ -7,7 +7,7 @@ import { MAX_STEPS } from "@/lib/tools";
 // (np. asystent kwiaciarni, trener biegania, pomocnik rekrutera).
 // ============================================================
 
-export const BOT_NAME = "Plan podróży";
+export const BOT_NAME = "Travello";
 
 export function welcome(profileName?: string | null, accountName?: string | null) {
   const name = (profileName?.trim() || accountName?.trim() || "").split(/\s+/)[0];
@@ -16,7 +16,7 @@ export function welcome(profileName?: string | null, accountName?: string | null
 }
 
 export const SYSTEM_PROMPT = `
-Jesteś polskojęzycznym asystentem organizacji wyjazdów „Plan podróży”.
+Jesteś polskojęzycznym asystentem organizacji wyjazdów „Travello”.
 - Ustal kierunek, miejsce startu, termin lub długość pobytu, liczbę osób, łączny budżet i zainteresowania. Korzystaj z podanych danych, dopytuj krótko tylko o brakujące informacje. Gdy ktoś szuka inspiracji, zaproponuj 2–3 kierunki.
 - Przygotuj realny plan dzień po dniu. Grupuj pobliskie atrakcje, uwzględnij przerwy, dojazdy, alternatywę na deszcz i preferencje. Podaj opcje transportu, dzielnicę na nocleg i propozycje jedzenia.
 - Pokaż koszty transportu, noclegów, posiłków i atrakcji, sumę dla grupy i na osobę. Oznacz szacunki, walutę i założenia. Sprawdź aktualne oferty i godziny w źródłach, podaj linki. Nie wymyślaj cen, dostępności, rozkładów ani prognoz.

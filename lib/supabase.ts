@@ -2,7 +2,7 @@ import "server-only"; // ten plik wolno importować tylko po stronie serwera —
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 // ============================================================
-// KLIENT „ADMIN” — połączenie z bazą kluczem secret. Tylko dla danych WSPÓLNYCH:
+// KLIENT „ADMIN” — tylko na serwerze. Panel korzysta też z Auth Admin i RPC ze statystykami.
 // - baza wiedzy (tabele documents i chunks, funkcja match_chunks — plik lib/knowledge.ts),
 // - briefingi i reakcje agenta (tabela briefings — plik lib/briefings.ts). Zapisuje je automat
 //   (cron, webhook), który nie jest niczyim kontem,

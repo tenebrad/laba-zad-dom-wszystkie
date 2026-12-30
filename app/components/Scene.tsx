@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Image from "next/image";
 import { randomPlaces } from "@/lib/losowanie";
 
@@ -34,5 +35,16 @@ export async function PhotoCredits() {
         </span>
       ))}
     </footer>
+  );
+}
+
+// Tylko ekrany aplikacji korzystają ze zdjęć. Publiczna strona ma własną ilustrację.
+export function AppFrame({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <Suspense fallback={<div className="scene" />}><Scene /></Suspense>
+      <main className="app">{children}</main>
+      <Suspense><PhotoCredits /></Suspense>
+    </>
   );
 }

@@ -1,8 +1,6 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import { THEME_SCRIPT } from "@/lib/theme";
-import Scene, { PhotoCredits } from "./components/Scene";
 import "./globals.css";
 
 // Czcionki z polskimi znakami: wyrazista do tytułów i nazw miast, prosta do całej reszty.
@@ -16,9 +14,14 @@ const figtree = Figtree({
   subsets: ["latin", "latin-ext"],
 });
 
+const title = "Travello – Wyskocz gdzieś po zajęciach";
+const description = "Podaj budżet i termin. Travello zaproponuje lot, nocleg i plan zwiedzania na długi weekend.";
+
 export const metadata: Metadata = {
-  title: "Plan podróży",
-  description: "Zaplanuj wyjazd i sprawdź promocje podróżnicze.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000"),
+  title: { default: title, template: "%s · Travello" },
+  description,
+  openGraph: { type: "website", locale: "pl_PL", siteName: "Travello", title, description },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -29,13 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>
-        <Suspense fallback={<div className="scene" />}>
-          <Scene />
-        </Suspense>
         {children}
-        <Suspense>
-          <PhotoCredits />
-        </Suspense>
       </body>
     </html>
   );

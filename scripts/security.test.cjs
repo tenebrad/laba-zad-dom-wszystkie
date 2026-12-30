@@ -6,14 +6,28 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { renderToStaticMarkup } = require("react-dom/server");
 
-const admin = { id: "A", email: "ada@example.invalid" };
-const guest = { id: "B", email: "ola@example.invalid" };
+const admin = { id: "11111111-1111-4111-8111-111111111111", email: "ada@example.invalid" };
+const guest = { id: "22222222-2222-4222-8222-222222222222", email: "ola@example.invalid" };
 process.env.ADMIN_EMAILS = admin.email;
 process.env.RATE_LIMIT_PER_HOUR = "100";
 process.env.DAILY_TOKEN_LIMIT = "100000";
-let user, tables, answer, calls;
+let user, tables, answer, calls, accounts, changes, reads;
+const authAdmin = {
+  async getUserById(id) {
+    reads++;
+    return {data:{user:accounts.find(a => a.id === id)}};
+  },
+  async updateUserById(id, {ban_duration}) {
+    changes++;
+    const target = accounts.find(a => a.id === id);
+    target.banned_until = ban_duration === "none" ? null : "2100-01-01T00:00:00Z";
+    return {data:{user:target}};
+  },
+};
 beforeEach(() => {
   user = admin;
+  reads = changes = 0;
+  accounts = [{...admin}, {...guest}];
   tables = { conversations: [{ id: 1, user_id: admin.id }, { id: 2, user_id: guest.id }], api_usage: [], security_events: [], messages: [] };
   calls = 0;
   answer = "Dzień dobry";
@@ -41,6 +55,7 @@ function from(table) {
       return this;
     },
     in(k,vs) { rows = rows.filter(r => vs.includes(r[k])); return this; },
+    lt(k,v) { rows = rows.filter(r => r[k] < v); return this; },
     gte(k,v) { rows = rows.filter(r => r[k] >= v); return this; },
     order(k, { ascending = false } = {}) {
       rows.sort((a,b) => (ascending ? 1 : -1) * (a[k] > b[k] ? 1 : a[k] < b[k] ? -1 : 0));
@@ -53,16 +68,21 @@ function from(table) {
   };
 }
 
-const auth = () => ({ user, db: { from } });
+const auth = () => user ? ({ user, db: { from, auth: {
+  getUser: () => ({data:{user:{...user,email_confirmed_at:"2025-01-01"}}})
+} } }) : null;
 const ai = require("ai");
 const mocks = {
   "server-only": {},
-  "@/lib/supabase": { isDatabaseConfigured: () => true, supabaseAdmin: () => ({ from }) },
+  "@/lib/supabase": { isDatabaseConfigured: () => true, supabaseAdmin: () => ({ from, auth:{admin:authAdmin} }) },
   "@/lib/supabase-server": { getAuth: auth },
   "@/lib/profile": { loadProfile: () => null, profileInstructions: () => "" },
   "@/lib/model": { isModelConfigured: () => true, chatModel: () => "demo" },
   "@/lib/tools": { MAX_STEPS: 6, createAgentTools: () => ({}) },
-  "../../components/UserMenu": () => null,
+  "@/app/components/UserMenu": () => null,
+  "@/app/components/ThemeSwitch": () => null,
+  "@/app/admin/users/Accounts": () => null,
+  "@/app/admin/dashboard/Charts": () => null,
   "next/link": () => null,
   "next/navigation": { redirect: url => { throw Error(url); } },
   ai: {
@@ -212,4 +232,114 @@ test("Historia | powrót do planu, ciągłość zapisu i brak dostępu z innego 
   assert.equal((await loadConversation(auth().db,1)).conversationId,null);
   assert.equal((await post(agent,body)).status,404);
   assert.equal(calls,2);
+});
+
+test("Panel | bramki wszystkich stron i akcji, walidacja celu i ochrona administratorów", async () => {
+  const { changeStatus } = load("@/app/admin/users/actions");
+  for (const route of ["users","dashboard","security"]) {
+    const gate = load("@/app/admin/"+route+"/page").default().props.children.props.children.type;
+    user = null;
+    await assert.rejects(gate(), /login/);
+    user = guest;
+    assert.match(renderToStaticMarkup(await gate()), /Brak dostępu/);
+  }
+  assert.equal(await changeStatus(guest.id,true),"Brak dostępu");
+  user = null;
+  assert.equal(await changeStatus(guest.id,true),"Brak dostępu");
+  user = admin;
+  for (const args of [[admin.id,true],["../users",true],[guest.id,"false"],[null,false]]) {
+    assert.ok(await changeStatus(...args));
+  }
+  assert.equal(reads,0);
+  accounts[1].email = admin.email.toUpperCase();
+  assert.match(await changeStatus(guest.id,true),/chronione/);
+  assert.equal(changes,0);
+  assert.equal(tables.security_events.length,0);
+});
+
+test("Panel | blokada zatrzymuje model mimo sesji, obie zmiany zostawiają ślad",async () => {
+  const { changeStatus } = load("@/app/admin/users/actions");
+  assert.equal(await changeStatus(guest.id,true),null);
+  assert.equal(last().kind,"blokada konta");
+  assert.equal(last().user_id,admin.id);
+  assert.ok(last().reason.includes(guest.id) && last().created_at);
+  user = guest;
+  assert.equal((await chat("test")).status,403);
+  assert.equal(calls,0);
+  user = admin;
+  assert.equal(await changeStatus(guest.id,false),null);
+  assert.equal(last().kind,"odblokowanie konta");
+  assert.equal(tables.security_events.length,2);
+  user = guest;
+  assert.equal((await chat("test")).status,200);
+});
+
+test("Panel | 7 dni w Polsce, puste dni, brak RPC i nieznana cena", () => {
+  const { reportPeriod, summarize } = load("@/lib/admin-stats");
+  const {days,start} = reportPeriod(7,new Date("2026-03-30T12:00Z"));
+  assert.equal(days.length,7);
+  assert.equal(start.toISOString(),"2026-03-23T23:00:00.000Z");
+  const row = { model:"google/gemini-3.8-flash", input_tokens:1000, output_tokens:200, created_at:"2026-03-29T22:00Z" };
+  const summary = summarize(days,[{created:row.created_at}],[row],{daily:{"2026-03-25":2}});
+  assert.equal(summary.points[6].users,1);
+  assert.equal(summary.points[0].cost,0);
+  assert.deepEqual(summary.totals,{users:1, conversations:2, tokens:1200, input:1000, output:200, unpriced:0, cost:0.0015});
+  const partial = summarize(days,[],[row,{...row,model:"?"}],null);
+  assert.equal(partial.totals.cost,0.0015);
+  assert.equal(partial.totals.unpriced,1);
+  assert.equal(partial.totals.conversations,null);
+  assert.equal(partial.points[6].cost,0.0015);
+  assert.equal(summarize(days,[],[{...row,model:null}],null).totals.cost,null);
+});
+
+test("Panel | ponad 1000 wpisów i wykluczenie operacji administratora ze statystyk prób", async () => {
+  const events = load("@/lib/security-events");
+  const now = new Date().toISOString();
+  for (let id=1; id<=1010; id++) {
+    tables.api_usage.push({id,user_id:guest.id,created_at:now,input_tokens:2,output_tokens:1});
+    tables.security_events.push({id,user_id:guest.id,created_at:now,kind:"limit godzinowy"});
+  }
+  tables.security_events.push({id:1011,user_id:admin.id,created_at:now,kind:"blokada konta"});
+  assert.equal((await usage.usageSince(usage.warsawDay().start))[0].tokens,3030);
+  assert.equal((await events.listLimitEventsSince(usage.warsawDay().start)).length,1010);
+  const attempts = await events.blockedAttempts();
+  assert.equal(attempts.get(guest.id),1010);
+  assert.equal(attempts.has(admin.id),false);
+});
+
+test("Przegląd | oba okresy wymagają uprawnień przed pierwszym odczytem", async () => {
+  const page = load("@/app/admin/dashboard/page").default;
+  const db = mocks["@/lib/supabase"];
+  const original = db.supabaseAdmin;
+  let touched = 0;
+  db.supabaseAdmin = () => { touched++; throw Error("Nie wolno czytać"); };
+  try {
+    for (const dni of ["7","30"]) {
+      const props = {searchParams:Promise.resolve({dni})};
+      const gate = page(props).props.children.props.children.type;
+      user = null;
+      await assert.rejects(gate(props), /login/);
+      user = guest;
+      const denied = renderToStaticMarkup(await gate(props));
+      assert.match(denied, /Brak dostępu/);
+      assert.doesNotMatch(denied, /Zakres statystyk|Nowe konta|api_usage|Przegląd/);
+    }
+    assert.equal(touched,0);
+  } finally { db.supabaseAdmin = original; }
+});
+
+test("Przegląd | miesiąc przez zmianę czasu, suma obu typów tokenów", () => {
+  const { reportPeriod, summarize } = load("@/lib/admin-stats");
+  const now = new Date("2026-10-28T11:00Z");
+  const {days,start,end} = reportPeriod(30,now);
+  assert.equal(days.length,30);
+  assert.equal(+end - +start,721*3600000);
+  const old = {created_at:start.toISOString(),model:null,input_tokens:8,output_tokens:3};
+  const rows = [old,{...old,created_at:now.toISOString(),input_tokens:4}];
+  const month = summarize(days,[],rows,{daily:{}});
+  assert.equal(month.totals.input,12);
+  assert.equal(month.totals.output,6);
+  assert.equal(month.totals.unpriced,2);
+  assert.equal(month.points[7].tokens,0);
+  assert.equal(summarize(reportPeriod(7,now).days,[],rows,null).totals.tokens,7);
 });

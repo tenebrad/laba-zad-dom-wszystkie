@@ -1,9 +1,10 @@
+import { AppFrame } from "@/app/components/Scene";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { NO_ACCESS, isAdmin } from "@/lib/admin";
 import { MAX_CONTENT, MAX_TITLE } from "@/lib/knowledge";
-import { DATABASE_MISSING, isDatabaseConfigured } from "@/lib/supabase";
+import { isDatabaseConfigured } from "@/lib/supabase";
 import { getAuth } from "@/lib/supabase-server";
 import UploadForm from "../components/UploadForm";
 import UserMenu from "../components/UserMenu";
@@ -13,14 +14,16 @@ import UserMenu from "../components/UserMenu";
 // Baza wiedzy jest wspólna dla wszystkich zalogowanych osób, dlatego dokumenty dodaje
 // tylko administrator (e-mail z listy ADMIN_EMAILS). Pozostali widzą „Brak dostępu”.
 
+export const metadata = { title: "Baza wiedzy" };
+
 export default function UploadPage() {
   return (
-    <main className="app">
+    <AppFrame>
       {/* Zalogowaną osobę znamy dopiero przy wejściu na stronę, dlatego ta część jest w Suspense. */}
-      <Suspense fallback={<p className="muted">Ładowanie…</p>}>
+      <Suspense fallback={<p role="status" className="muted">Ładowanie…</p>}>
         <Gate />
       </Suspense>
-    </main>
+    </AppFrame>
   );
 }
 
@@ -42,7 +45,7 @@ async function Gate() {
 
       {isAdmin(auth.user) ? (
         <>
-          {!isDatabaseConfigured() && <p className="notice">{DATABASE_MISSING}</p>}
+          {!isDatabaseConfigured() && <p className="notice">Baza wiedzy jest chwilowo niedostępna. Spróbuj ponownie później.</p>}
           <UploadForm maxTitle={MAX_TITLE} maxContent={MAX_CONTENT} />
         </>
       ) : (

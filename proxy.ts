@@ -4,12 +4,15 @@ import { createServerClient } from "@supabase/ssr";
 // ============================================================
 // PROXY — kod, który działa przed każdą stroną i każdym endpointem.
 // 1. Odświeża sesję Supabase (ciasteczka), żeby logowanie nie wygasało w trakcie pracy.
-// 2. Niezalogowaną osobę przenosi ze stron aplikacji na /login.
+// 2. Niezalogowaną osobę przenosi ze stron prywatnych na /login.
 // To pierwsza bramka. Każda strona i każdy endpoint i tak sprawdza użytkownika sam
 // (getAuth() z lib/supabase-server.ts) — na samym proxy nie wolno polegać.
 // ============================================================
 
 export async function proxy(request: NextRequest) {
+  // Rolka i manifest nie korzystają z sesji ani z danych użytkownika.
+  if (request.nextUrl.pathname === "/rolka" || request.nextUrl.pathname === "/manifest.webmanifest") return NextResponse.next();
+
   let response = NextResponse.next({ request });
   let signedIn = false;
 
@@ -35,7 +38,7 @@ export async function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
   // Endpointy same odpowiadają 401, a powrót z Google (/auth/…) musi zawsze dojść do skutku.
-  if (pathname.startsWith("/api/") || pathname.startsWith("/auth/")) return response;
+  if (pathname === "/" || pathname.startsWith("/api/") || pathname.startsWith("/auth/")) return response;
 
   // Niezalogowany na stronie aplikacji → /login. Zalogowany na /login → czat.
   const onLogin = pathname === "/login";

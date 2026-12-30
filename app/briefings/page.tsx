@@ -1,3 +1,4 @@
+import { AppFrame } from "@/app/components/Scene";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -6,14 +7,16 @@ import type { Deal } from "@/lib/deals";
 import { getAuth } from "@/lib/supabase-server";
 import UserMenu from "../components/UserMenu";
 
+export const metadata = { title: "Promocje i raporty" };
+
 export default function BriefingsPage() {
   return (
-    <main className="app">
+    <AppFrame>
       {/* Zalogowaną osobę znamy dopiero przy wejściu na stronę, dlatego ta część jest w Suspense. */}
-      <Suspense fallback={<p className="muted">Ładowanie…</p>}>
+      <Suspense fallback={<p role="status" className="muted">Ładowanie…</p>}>
         <Gate />
       </Suspense>
-    </main>
+    </AppFrame>
   );
 }
 
@@ -39,7 +42,7 @@ async function Gate() {
   return (
     <div className="card">
       <header>
-        <h1>Promocje podróżnicze</h1>
+        <h1>Promocje i raporty</h1>
         <nav className="nav">
           <Link href="/">← Wróć do czatu</Link>
           <UserMenu user={{ email, name, avatarUrl }} />
@@ -47,8 +50,8 @@ async function Gate() {
       </header>
 
       <p className="muted">Do trzech najnowszych ofert z Fly4free z ostatnich 72 godzin. Przed zakupem sprawdź cenę i dostępność u organizatora.</p>
-      {cached && <p className="notice">{offers.length ? "Kanał chwilowo niedostępny. Pokazuję zapisane promocje." : "Nie udało się pobrać promocji. Spróbuj ponownie później."}</p>}
-      {!cached && !offers.length && <p className="notice">Brak nowych ofert z ceną.</p>}
+      {cached && <p className="notice">{offers.length ? "Nie udało się odświeżyć ofert. Poniżej znajdziesz ostatnio zapisane promocje." : "Nie udało się pobrać promocji. Spróbuj ponownie później."}</p>}
+      {!cached && !offers.length && <p className="notice">Na razie nie ma nowych ofert z ceną. Zajrzyj ponownie później.</p>}
       <ul className="briefings">
         {offers.map((offer) => (
           <li key={offer.url}>
@@ -62,7 +65,7 @@ async function Gate() {
         <h2>Historia raportów</h2>
         <p className="muted">Ostatnie 20 raportów dla wszystkich zalogowanych osób. Pogoda z Open-Meteo, kursy średnie NBP.</p>
         {!history && <p className="error">Nie udało się wczytać historii.</p>}
-        {history?.length === 0 && <p>Brak zapisanych raportów.</p>}
+        {history?.length === 0 && <p>Pierwszy raport pojawi się tutaj po porannej aktualizacji.</p>}
         <ul className="briefings">
           {history?.map(item => (
             <li key={item.id}>

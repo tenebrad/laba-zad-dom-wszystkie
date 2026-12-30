@@ -1,5 +1,7 @@
 "use client";
 
+import { displayError } from "@/app/components/displayError";
+
 import { useState } from "react";
 import Link from "next/link";
 import type { Conversation } from "@/lib/conversations";
@@ -50,9 +52,9 @@ export default function History({ initial, user }: { initial: Conversation[] | n
           }} />
       )}
 
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{displayError(error)}</p>}
       {!list && <p className="error">Nie udało się wczytać rozmów. Odśwież stronę za chwilę.</p>}
-      {list?.length === 0 && <div className="message assistant">{available?.length ? "Brak pasujących rozmów." : "Tu pojawią się Twoje rozmowy po pierwszej odpowiedzi asystenta."}</div>}
+      {list?.length === 0 && <div className="message assistant">{available?.length ? "Nie znaleziono rozmów. Wpisz krótszą frazę lub wyczyść wyszukiwanie." : "Tu pojawią się Twoje rozmowy po pierwszej odpowiedzi asystenta."}</div>}
       {list && list.length > 0 && (
         <ul className="history">
           {list.map(({ id, tytul, data, liczba }) => (

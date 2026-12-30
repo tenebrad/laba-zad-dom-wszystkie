@@ -1,5 +1,7 @@
 "use client";
 
+import { displayError } from "@/app/components/displayError";
+
 import { useState } from "react";
 
 // Formularz dodawania dokumentu do bazy wiedzy. Wysyła tytuł i treść do /api/upload.
@@ -47,8 +49,8 @@ export default function UploadForm({ maxTitle, maxContent }: { maxTitle: number;
   return (
     <form className="upload-form" onSubmit={submit}>
       <p className="muted">
-        Wklej tekst dokumentu, np. cennik, FAQ albo regulamin. Każdy akapit (tekst oddzielony pustą linią) stanie się
-        osobnym fragmentem bazy wiedzy.
+        Dodaj tytuł i wklej tekst. Oddziel akapity pustą linią. Travello może wykorzystać ten dokument
+        w odpowiedziach dla wszystkich zalogowanych osób.
       </p>
       <label>
         Tytuł
@@ -75,7 +77,7 @@ export default function UploadForm({ maxTitle, maxContent }: { maxTitle: number;
         {busy ? "Dodaję…" : "Dodaj do bazy wiedzy"}
       </button>
       {message && <p className="success">{message}</p>}
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{displayError(error)}</p>}
     </form>
   );
 }

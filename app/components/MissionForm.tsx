@@ -1,5 +1,7 @@
 "use client";
 
+import { displayError } from "@/app/components/displayError";
+
 import { useState } from "react";
 import type { MissionInfo, MissionResult, SourceLink } from "@/lib/missions";
 
@@ -30,7 +32,7 @@ function Sources({ sources }: { sources: SourceLink[] }) {
 
 // Lista punktów albo informacja, że sekcja jest pusta.
 function Points({ items }: { items: string[] }) {
-  if (items.length === 0) return <p className="muted">Brak.</p>;
+  if (items.length === 0) return <p className="muted">Nie znaleziono pasujących informacji.</p>;
   return (
     <ul>
       {items.map((item, index) => (
@@ -99,7 +101,7 @@ function Result({ result }: { result: MissionResult }) {
       <section>
         <h3>Zadania</h3>
         {result.zadania.length === 0 ? (
-          <p className="muted">Brak.</p>
+          <p className="muted">Nie znaleziono pasujących informacji.</p>
         ) : (
           <div className="table-wrap">
             <table className="compare-table">
@@ -181,12 +183,14 @@ export default function MissionForm({ missions }: { missions: MissionInfo[] }) {
 
   return (
     <>
+      <p className="muted">Wybierz zadanie, uzupełnij pola i kliknij „Uruchom misję”.</p>
       <div className="mission-list">
         {missions.map((item) => (
           <button
             key={item.id}
             type="button"
             className={`mission-option${item.id === missionId ? " active" : ""}`}
+            aria-pressed={item.id === missionId}
             onClick={() => choose(item.id)}
             disabled={busy}
           >
@@ -222,7 +226,7 @@ export default function MissionForm({ missions }: { missions: MissionInfo[] }) {
             {busy ? "Agent pracuje…" : "Uruchom misję"}
           </button>
           {busy && <p className="muted">Misja może potrwać do minuty. Nie zamykaj strony.</p>}
-          {error && <p className="error">{error}</p>}
+          {error && <p className="error" role="alert">{displayError(error)}</p>}
         </form>
       )}
 

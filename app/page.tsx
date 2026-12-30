@@ -1,10 +1,11 @@
 import { Suspense } from "react";
-import { redirect } from "next/navigation";
+import { AppFrame } from "./components/Scene";
+import s from "./components/Landing.module.css";
+import Landing from "./components/Landing";
 import { connection } from "next/server";
 import { loadConversation, parseConversationId, type LoadedConversation } from "@/lib/conversations";
-import { isAdmin } from "@/lib/admin";
+import { canManage } from "@/lib/admin";
 import { welcome, BOT_NAME, IMAGE_SUGGESTIONS } from "@/lib/persona";
-import { DATABASE_ERROR } from "@/lib/supabase";
 import { getAuth } from "@/lib/supabase-server";
 import { loadProfile } from "@/lib/profile";
 import { randomPlaces } from "@/lib/losowanie";
@@ -13,9 +14,9 @@ import Chat from "./components/Chat";
 // Serwer sprawdza, kto jest zalogowany, i pokazuje czat z ostatnią rozmową tej osoby.
 async function Gate({ searchParams }: PageProps<"/">) {
   await connection(); // ta część strony powstaje przy każdym wejściu, nie podczas budowania
-  // Najpierw logowanie. Bez niego nie czytamy niczego z bazy — przenosimy na /login.
+  // Najpierw logowanie. Bez niego nie czytamy niczego z bazy.
   const auth = await getAuth();
-  if (!auth) redirect("/login");
+  if (!auth) return <Landing />;
 
   // Wczytujemy ostatnią rozmowę zalogowanej osoby — dzięki temu jest na ekranie także po odświeżeniu strony.
   // Czytamy jej klientem (auth.db), więc RLS oddaje tylko jej rozmowy.
@@ -33,34 +34,34 @@ async function Gate({ searchParams }: PageProps<"/">) {
     }
   } catch (error) {
     console.error("Nie udało się wczytać rozmowy:", error);
-    databaseNotice = DATABASE_ERROR;
+    databaseNotice = "Nie udało się wczytać poprzedniej rozmowy. Odśwież stronę lub zacznij nową.";
   }
   const profile = await loadProfile(auth).catch(() => null);
   const cities = (await randomPlaces()).map(({ id, city, season }) => ({ id, city, season }));
   const { email, name, avatarUrl } = auth.user;
 
   return (
-    <Chat
-      key={last.conversationId ?? "new"}
-      botName={BOT_NAME}
-      intro={welcome(profile?.name, name)}
-      cities={cities}
-      imageSuggestions={IMAGE_SUGGESTIONS}
-      initialConversationId={last.conversationId}
-      initialMessages={last.messages}
-      databaseNotice={databaseNotice}
-      user={{ email, name, avatarUrl }}
-      isAdmin={isAdmin(auth.user)}
-    />
+    <AppFrame>
+      <Chat
+        key={last.conversationId ?? "new"}
+        botName={BOT_NAME}
+        intro={welcome(profile?.name, name)}
+        cities={cities}
+        imageSuggestions={IMAGE_SUGGESTIONS}
+        initialConversationId={last.conversationId}
+        initialMessages={last.messages}
+        databaseNotice={databaseNotice}
+        user={{ email, name, avatarUrl }}
+        isAdmin={await canManage(auth)}
+      />
+    </AppFrame>
   );
 }
 
 export default function Home(props: PageProps<"/">) {
   return (
-    <main className="app">
-      <Suspense fallback={<p className="muted">Ładowanie…</p>}>
-        <Gate {...props} />
-      </Suspense>
-    </main>
+    <Suspense fallback={<div className={s.page}><div className={s.loading} role="status">Wczytuję Travello…</div></div>}>
+      <Gate {...props} />
+    </Suspense>
   );
 }

@@ -1,10 +1,10 @@
+import { AppFrame } from "@/app/components/Scene";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { listConversations } from "@/lib/conversations";
 import { getAuth } from "@/lib/supabase-server";
 import History from "../components/History";
 
-export const metadata = { title: "Historia rozmów · Plan podróży" };
 
 async function Gate() {
   const auth = await getAuth();
@@ -14,12 +14,14 @@ async function Gate() {
   return <History initial={list} user={{ email, name, avatarUrl }} />;
 }
 
+export const metadata = { title: "Historia rozmów" };
+
 export default function HistoryPage() {
   return (
-    <main className="app">
-      <Suspense fallback={<p className="muted">Wczytuję rozmowy…</p>}>
+    <AppFrame>
+      <Suspense fallback={<p role="status" className="muted">Wczytuję rozmowy…</p>}>
         <Gate />
       </Suspense>
-    </main>
+    </AppFrame>
   );
 }

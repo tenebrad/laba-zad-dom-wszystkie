@@ -1,3 +1,4 @@
+import { AppFrame } from "@/app/components/Scene";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -10,14 +11,16 @@ import UserMenu from "../components/UserMenu";
 // i dostajesz wynik w ustalonej formie (endpoint app/api/misje/route.ts).
 // Lista misji i ich instrukcje są w jednym miejscu: lib/missions.ts.
 
+export const metadata = { title: "Misje" };
+
 export default function MissionsPage() {
   return (
-    <main className="app">
+    <AppFrame>
       {/* Zalogowaną osobę znamy dopiero przy wejściu na stronę, dlatego ta część jest w Suspense. */}
-      <Suspense fallback={<p className="muted">Ładowanie…</p>}>
+      <Suspense fallback={<p role="status" className="muted">Ładowanie…</p>}>
         <Gate />
       </Suspense>
-    </main>
+    </AppFrame>
   );
 }
 

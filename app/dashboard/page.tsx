@@ -1,3 +1,5 @@
+import { displayError } from "@/app/components/displayError";
+import { AppFrame } from "@/app/components/Scene";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -15,14 +17,16 @@ import UserMenu from "../components/UserMenu";
 
 type Params = PageProps<"/dashboard">["searchParams"];
 
+export const metadata = { title: "Asystent podróży" };
+
 export default function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   return (
-    <main className="app">
+    <AppFrame>
       {/* Zalogowaną osobę i adres znamy dopiero przy wejściu na stronę, dlatego ta część jest w Suspense. */}
-      <Suspense fallback={<p className="muted">Ładowanie…</p>}>
+      <Suspense fallback={<p role="status" className="muted">Ładowanie…</p>}>
         <Gate searchParams={searchParams} />
       </Suspense>
-    </main>
+    </AppFrame>
   );
 }
 
@@ -109,7 +113,7 @@ async function Trip({ auth, miasto, data }: { auth: Auth; miasto: string; data: 
       <section className="trip-summary">
         <h2>Podsumowanie od agenta</h2>
         {/* Karty widać od razu, a podsumowanie dochodzi, gdy model skończy pisać. */}
-        <Suspense fallback={<p className="muted">Agent pisze podsumowanie…</p>}>
+        <Suspense fallback={<p role="status" className="muted">Przygotowuję podsumowanie wyjazdu…</p>}>
           <Summary auth={auth} miasto={podroz.miejsce.nazwa} data={podroz.data} karty={podroz.karty} />
         </Suspense>
       </section>
@@ -120,12 +124,12 @@ async function Trip({ auth, miasto, data }: { auth: Auth; miasto: string; data: 
 // Jedyna część dashboardu, która używa modelu AI. Dostaje wyłącznie dane z kart.
 async function Summary({ auth, miasto, data, karty }: { auth: Auth; miasto: string; data: string; karty: Karta[] }) {
   if (!isModelConfigured()) {
-    return <p className="muted">Brak OPENROUTER_API_KEY w konfiguracji — podsumowanie jest niedostępne.</p>;
+    return <p className="muted">Podsumowanie jest teraz niedostępne. Nadal możesz sprawdzić informacje powyżej.</p>;
   }
 
   // Wspólny limit wywołań na godzinę — podsumowanie też wywołuje model.
   const limit = await checkLimit(auth, "dashboard");
-  if (!limit.ok) return <p className="error">{limit.message}</p>;
+  if (!limit.ok) return <p className="error">{displayError(limit.message)}</p>;
 
   const dane = karty
     .map((karta) => `${karta.tytul}: ${karta.ok ? `${karta.wartosc}. ${karta.szczegoly ?? ""}` : "brak danych"}`)
